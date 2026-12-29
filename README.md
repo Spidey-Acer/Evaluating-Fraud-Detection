@@ -1,72 +1,41 @@
-# Credit Card Fraud Detection Analysis
+# Finding fraud in card payments
 
-## 📊 Dataset Setup Instructions
+Which model ranks fraudulent card payments highest within a fixed review budget? On the last window, XGBoost and random forest could not be told apart by average precision, and XGBoost found **57 frauds in the first 100 reviews**.
 
-This notebook has been configured to work with **manually downloaded datasets**. Follow these simple steps:
+![Precision and recall on the last payment window](figures/precision-recall.png)
 
-### Quick Setup (Option 1 - Recommended)
+Precision is the fraud share among flagged payments. Recall is the share of frauds found. The dotted line marks the fraud share in the final batch.
 
-1. **Download the dataset**:
-   - Go to [Kaggle Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
-   - Download the `creditcard.csv` file
-   
-2. **Place the file**:
-   - Copy `creditcard.csv` directly into this project folder:
-   - `c:\Users\HP\University\Evaluating-Fraud-Detection\`
+**This is a retrospective comparison.** An earlier notebook already scored the last window. The unweighted logistic comparison was added after that run. The window is no longer untouched.
 
-3. **Run the notebook**:
-   - The system will automatically detect the dataset
-   - Proceed with the analysis
+Each model had four settings evaluated on three earlier forward windows. XGBoost stopped early using data inside each training window. Each selected configuration was refitted on the earlier pool and scored once on the last window.
 
-### Organized Setup (Option 2)
+Weighted XGBoost led validation with an average precision (AP), averaged over three windows, of **0.7815**. On the last window, weighted XGBoost scored **0.8001**, weighted random forest **0.8053** and weighted logistic regression **0.7612**. The paired 95% interval for XGBoost minus forest was **−0.0252 to 0.0139**. It includes zero, so **the two cannot be told apart** on this evidence.
 
-1. Create a `data` folder in the project directory
-2. Place `creditcard.csv` inside the `data` folder
-3. The system will automatically find it
+Always predicting legitimate achieved 99.87% accuracy and caught 0 of 74 frauds.
 
-### Supported File Names
+### Manual review with weighted XGBoost
 
-The system recognizes these filename variations:
-- `creditcard.csv` (recommended)
-- `credit_card_fraud.csv`
-- `fraud_detection.csv`
-- `creditcardfraud.csv`
-- `Credit_Card_Fraud_Detection.csv`
+| Payments reviewed | Frauds caught | False alarms |
+| ---: | ---: | ---: |
+| 100 | 57 | 43 |
+| 500 | 64 | 436 |
+| 1,000 | 65 | 935 |
 
-### File Verification
+At 100 reviews, weighted random forest and weighted logistic regression each caught **59 frauds**.
 
-Expected dataset specifications:
-- **Size**: ~144 MB
-- **Columns**: 31 (V1-V28, Time, Amount, Class)
-- **Rows**: ~284,807 transactions
-- **Format**: CSV
+These counts assume the entire batch is available for ranking. The paired bootstrap assumes independent rows and fixed models. The short historical period and anonymized features limit generalization. Newer data are needed for confirmation.
 
-## 🚀 Running the Analysis
+## Run
 
-1. **Execute Cell 1**: Import libraries
-2. **Execute Cell 2**: Configure dataset paths (auto-detection)
-3. **Execute Cell 3**: Load dataset
-4. **Continue**: Follow the notebook cells sequentially
+Run these commands from the project folder in your Python environment.
 
-## 📁 Expected Outputs
+```sh
+python -m pip install -r requirements.txt
+jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1200 --inplace EvaluatingFraudDetection.ipynb
+python -m pytest
+```
 
-After running all cells:
-- 5 publication-ready PNG visualizations
-- 2 CSV files with performance metrics
-- Complete academic analysis ready for submission
+## Data and credits
 
-## ❓ Troubleshooting
-
-**Dataset not found?**
-- Ensure the CSV file is in the project directory
-- Check that the filename matches one of the supported names
-- Verify the file is not corrupted (should be ~144 MB)
-
-**Missing dependencies?**
-- Run: `pip install -r requirements.txt` (if available)
-- Or install manually: `pip install pandas numpy scikit-learn xgboost tensorflow matplotlib seaborn imbalanced-learn`
-
-
----
-
-**Note**: If no dataset is found, the notebook will generate synthetic data for demonstration purposes.
+Peter Kibet used the card-payment dataset by Dal Pozzolo, Caelen, Johnson and Bontempi. OpenML lists its licence as **Public**. Save the ARFF to `data/creditcard.arff` for offline execution. The notebook fetches the dataset from OpenML if the local file is missing. [Data setup](data/README.md)
